@@ -40,6 +40,8 @@ final class CombatTag {
     String shownOpponent = "";
     /** The last place on the right side of every edge, null until the first check. */
     Location allowedPlace;
+    /** Was in a PvP area during this combat, so it can't be left. Kept even in mid-air or during a glitch. */
+    boolean tied;
 
     void hit(UUID opponent, String name, long now, long duration) {
         this.opponents.remove(opponent);

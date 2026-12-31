@@ -115,11 +115,15 @@ final class Areas {
         return this.inside(place, Area.Kind.SAFE) ? Area.Kind.SAFE : this.inside(place, Area.Kind.PVP) ? Area.Kind.PVP : null;
     }
 
-    /** May someone in combat go from one place to the other? */
-    boolean allows(Location from, Location to) {
+    /**
+     * May someone in combat go there?
+     *
+     * @param tied they were in a PvP area during this combat, so they have to stay in one
+     */
+    boolean allows(boolean tied, Location from, Location to) {
         return this.areas.isEmpty()
-            || (!this.inside(from, Area.Kind.PVP) || this.inside(to, Area.Kind.PVP))
-            && (this.inside(from, Area.Kind.SAFE) || !this.inside(to, Area.Kind.SAFE));
+            || (!tied || this.inside(to, Area.Kind.PVP))
+            && (!this.inside(to, Area.Kind.SAFE) || this.inside(from, Area.Kind.SAFE));
     }
 
     /** The areas within this distance, or none if no edge is close enough to show the wall. */

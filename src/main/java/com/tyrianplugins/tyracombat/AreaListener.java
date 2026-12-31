@@ -20,7 +20,7 @@ final class AreaListener implements Listener {
     }
 
     private boolean stopped(Player player, Location from, Location to) {
-        return this.plugin.combat().inCombat(player.getUniqueId()) && !this.plugin.areas().allows(from, to);
+        return !this.plugin.combat().mayGo(player, from, to);
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
@@ -29,14 +29,15 @@ final class AreaListener implements Listener {
             return;
         }
         // Up and down still works, so that nobody hangs in the air next to the wall
-        Location to = event.getTo().clone();
+        Location outside = event.getTo();
+        Location to = outside.clone();
         to.setX(event.getFrom().getX());
         to.setZ(event.getFrom().getZ());
-        if (!this.plugin.areas().allows(event.getFrom(), to)) {
+        if (this.stopped(event.getPlayer(), event.getFrom(), to)) {
             to.setY(event.getFrom().getY());
         }
         event.setTo(to);
-        this.plugin.combat().edgeNotice(event.getPlayer(), event.getFrom());
+        this.plugin.combat().edgeNotice(event.getPlayer(), outside);
     }
 
     /** Tells players when they walk in or out. */
@@ -63,16 +64,17 @@ final class AreaListener implements Listener {
         }
     }
 
-    /** Pearls and chorus fruit can't get through either. Other teleports have their own setting. */
+    /** Pearls, chorus fruit, or getting out of a boat next to the edge. */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onTeleport(PlayerTeleportEvent event) {
         boolean checked = switch (event.getCause()) {
-            case ENDER_PEARL, CONSUMABLE_EFFECT -> true;
-            default -> false;
+            // Like the long teleports: allowed when the admin turned that setting off
+            case PLUGIN, COMMAND, SPECTATE -> this.plugin.settings().blockTeleports();
+            default -> true;
         };
         if (checked && this.stopped(event.getPlayer(), event.getFrom(), event.getTo())) {
             event.setCancelled(true);
-            this.plugin.combat().edgeNotice(event.getPlayer(), event.getFrom());
+            this.plugin.combat().edgeNotice(event.getPlayer(), event.getTo());
         }
     }
 
@@ -80,7 +82,7 @@ final class AreaListener implements Listener {
     public void onPortal(PlayerPortalEvent event) {
         if (event.getTo() != null && this.stopped(event.getPlayer(), event.getFrom(), event.getTo())) {
             event.setCancelled(true);
-            this.plugin.combat().edgeNotice(event.getPlayer(), event.getFrom());
+            this.plugin.combat().edgeNotice(event.getPlayer(), event.getTo());
         }
     }
 

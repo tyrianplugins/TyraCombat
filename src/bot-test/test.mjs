@@ -161,9 +161,16 @@ async function test () {
   await said(alice, 'PvP area pit is ready')
   await fight(55.5)
   await escape('exact area: cannot sprint-jump out', 56.5, -60, 10.5, 60.99)
+  await fight(55.5)
+  await command('fill 57 -60 9 58 -57 11 stone')
+  await escape('exact area: cannot jump out from a high spot', 57.5, -56, 10.5, 60.99)
+  await command('fill 57 -60 9 58 -57 11 air')
   await sleep(200)
   await command('combat untag Alice')
   await command('combat untag Bob')
+  await place('Alice', 58.5, 10.5)
+  await walk(alice, EAST, 1500)
+  check('exact area: can walk out after combat', alice.entity.position.x > 60.5, `x ${alice.entity.position.x.toFixed(2)}`)
 
   // ---- Kill: summary and loot ----
   await place('Alice', 10.5, 10.5)

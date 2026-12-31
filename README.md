@@ -41,7 +41,7 @@ Also works as `/tyracombat`, `/combatlog` and `/ct`.
 
 Players in combat see a red wool wall when they get close to the edge. Only they see it, and nothing in the world changes. Pick another block with `areas.wall.block`.
 
-An area reaches from the bottom to the top of the world. Add `exact` to use only the height you selected, for example when the spawn is above the arena: `/combat area create arena pvp exact`.
+An area reaches from the bottom to the top of the world. Add `exact` to use only the height you selected (plus 5 blocks above and below a PvP area, for jumping), for example when the spawn is above the arena: `/combat area create arena pvp exact`.
 
 To allow PvP only inside PvP areas, turn on `areas.pvp-only-in-pvp-areas`.
 

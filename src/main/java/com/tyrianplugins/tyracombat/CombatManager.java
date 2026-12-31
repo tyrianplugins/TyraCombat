@@ -83,7 +83,10 @@ public final class CombatManager implements Runnable {
             if (this.plugin.settings().blockFlight() && player.isFlying()) {
                 player.setFlying(false);
             }
+            tag.allowedPlace = player.getLocation();
+            tag.tied = false;
         }
+        tag.tied |= this.plugin.areas().inside(player.getLocation(), Area.Kind.PVP);
         this.show(player, tag);
     }
 
@@ -244,7 +247,7 @@ public final class CombatManager implements Runnable {
                 this.show(player, tag);
                 Settings settings = this.plugin.settings();
                 if (settings.wall()) {
-                    tag.wall.update(player, this.plugin.areas(), settings.wallLook(), settings.wallDistance());
+                    tag.wall.update(player, this.plugin.areas(), tag.tied, settings.wallLook(), settings.wallDistance());
                 }
             }
         }
@@ -253,8 +256,9 @@ public final class CombatManager implements Runnable {
     /** Brings back whoever got over an edge without walking: in a boat, on a horse or pushed by a piston. */
     private void keepInPlace(Player player, CombatTag tag) {
         Location place = player.getLocation();
-        if (tag.allowedPlace == null || !place.getWorld().equals(tag.allowedPlace.getWorld()) || this.plugin.areas().allows(tag.allowedPlace, place)) {
+        if (tag.allowedPlace == null || this.plugin.areas().allows(tag.tied, tag.allowedPlace, place)) {
             tag.allowedPlace = place;
+            tag.tied |= this.plugin.areas().inside(place, Area.Kind.PVP);
             return;
         }
         Location back = tag.allowedPlace.clone();
@@ -262,7 +266,7 @@ public final class CombatManager implements Runnable {
         back.setPitch(place.getPitch());
         player.leaveVehicle();
         player.teleport(back, TeleportCause.UNKNOWN);
-        this.edgeNotice(player, back);
+        this.edgeNotice(player, place);
     }
 
     /** The player was teleported, and that was fine. */
@@ -270,11 +274,19 @@ public final class CombatManager implements Runnable {
         CombatTag tag = this.tags.get(player.getUniqueId());
         if (tag != null) {
             tag.allowedPlace = to.clone();
+            tag.tied = this.plugin.areas().inside(to, Area.Kind.PVP);
         }
     }
 
-    void edgeNotice(Player player, Location from) {
-        this.notice(player, this.plugin.areas().inside(from, Area.Kind.PVP) ? "blocked.leave-pvp-area" : "blocked.enter-safe-area");
+    /** False if an area's edge is in the way. Always true outside combat. */
+    boolean mayGo(Player player, Location from, Location to) {
+        CombatTag tag = this.tags.get(player.getUniqueId());
+        return tag == null || tag.over(this.now())
+            || this.plugin.areas().allows(tag.tied || this.plugin.areas().inside(from, Area.Kind.PVP), from, to);
+    }
+
+    void edgeNotice(Player player, Location to) {
+        this.notice(player, !this.plugin.areas().inside(to, Area.Kind.SAFE) ? "blocked.leave-pvp-area" : "blocked.enter-safe-area");
     }
 
     private void show(Player player, CombatTag tag) {

@@ -1,3 +1,14 @@
+## 1.2.1
+
+**Fixed: players in combat could get out of a PvP area**
+
+- Areas made with `exact` could be left by jumping, because a jump went above the selected height. Existing areas are fixed too, there is nothing to redo
+- Getting out of a boat or off a horse next to the edge no longer puts a player outside
+- Short teleports by other plugins, such as a dash, can't cross the edge in combat either (`restrictions.teleport.block`)
+- Whoever was in the PvP area during a fight stays tied to it until the combat ends, also in mid-air
+
+The red wool wall is one block taller. Jumping, high spots and knockback are now part of the test on the real server.
+
 ## 1.2.0
 
 **Fixed**

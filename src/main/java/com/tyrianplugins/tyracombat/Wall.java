@@ -19,9 +19,9 @@ import org.bukkit.entity.Player;
  */
 final class Wall {
 
-    /** From one block below the feet to two above the head, so nobody can jump on top of it. */
+    /** From below the feet to well above the head, so nobody can jump on top of it. */
     private static final int BELOW = 1;
-    private static final int ABOVE = 3;
+    private static final int ABOVE = 4;
     /** Clicking a shown block makes the real one appear, so the whole wall is sent again this often. */
     private static final int RESEND_EVERY = 4;
 
@@ -34,8 +34,9 @@ final class Wall {
     private int z;
     private Areas areas;
     private int version;
+    private boolean tied;
 
-    void update(Player player, Areas areas, BlockData look, int distance) {
+    void update(Player player, Areas areas, boolean tied, BlockData look, int distance) {
         Location place = player.getLocation();
         if (!place.getWorld().equals(this.world)) {
             // The old world's blocks are gone from the player's game anyway
@@ -44,17 +45,18 @@ final class Wall {
             this.areas = null;
         }
         boolean all = ++this.updates % RESEND_EVERY == 0;
-        if (!all && areas == this.areas && areas.version() == this.version
+        if (!all && areas == this.areas && tied == this.tied && areas.version() == this.version
             && place.getBlockX() == this.x && place.getBlockY() == this.y && place.getBlockZ() == this.z) {
             return;
         }
         this.areas = areas;
+        this.tied = tied;
         this.version = areas.version();
         this.x = place.getBlockX();
         this.y = place.getBlockY();
         this.z = place.getBlockZ();
         List<Area> near = areas.near(place, distance);
-        Set<BlockPosition> wanted = near.isEmpty() ? Set.of() : positions(place, near, distance);
+        Set<BlockPosition> wanted = near.isEmpty() ? Set.of() : positions(place, near, tied, distance);
         if (wanted.isEmpty() && this.shown.isEmpty()) {
             return;
         }
@@ -95,12 +97,11 @@ final class Wall {
     }
 
     /** The first blocks on the forbidden side. Real walls and floors stay as they are. */
-    private static Set<BlockPosition> positions(Location place, List<Area> areas, int distance) {
+    private static Set<BlockPosition> positions(Location place, List<Area> areas, boolean tied, int distance) {
         World world = place.getWorld();
         int px = place.getBlockX();
         int py = place.getBlockY();
         int pz = place.getBlockZ();
-        boolean inPvp = Areas.inside(areas, px, py, pz, Area.Kind.PVP);
         boolean inSafe = Areas.inside(areas, px, py, pz, Area.Kind.SAFE);
         int size = 2 * distance + 3;
         int height = BELOW + ABOVE + 3;
@@ -113,7 +114,7 @@ final class Wall {
                     int bx = px + x - distance - 1;
                     int by = py + y - BELOW - 1;
                     int bz = pz + z - distance - 1;
-                    allowed[x][y][z] = (!inPvp || Areas.inside(areas, bx, by, bz, Area.Kind.PVP))
+                    allowed[x][y][z] = (!tied || Areas.inside(areas, bx, by, bz, Area.Kind.PVP))
                         && (inSafe || !Areas.inside(areas, bx, by, bz, Area.Kind.SAFE));
                 }
             }
