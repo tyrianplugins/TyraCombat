@@ -19,7 +19,7 @@ permissions:
     description: Allows /combat, to see your own timer.
     default: true
   tyracombat.admin:
-    description: Allows the admin commands: list, tag, untag, wand, area and reload.
+    description: "Allows the admin commands: list, tag, untag, wand, area and reload."
     default: op
   tyracombat.bypass:
     description: Never in combat, and never puts others in combat.

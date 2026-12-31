@@ -1,5 +1,9 @@
 ## 1.2.0
 
+**Fixed**
+
+- 1.1.0 did not load ("Invalid plugin.yml"). If you have it, replace it with this version
+
 **New**
 
 - **Loot protection:** for 10 seconds, only the killer can pick up the drops, hoppers can't either (`loot.only-killer-seconds`)
