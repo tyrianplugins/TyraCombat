@@ -129,7 +129,14 @@ async function test () {
     alice.off('move', watch)
     check(name, alice.entity.position.x < limit && furthest < limit + 0.8, `ends at ${alice.entity.position.toString()}, furthest x ${furthest.toFixed(2)}, highest y ${highest.toFixed(2)}`)
   }
-  const fight = async (x = 15.5) => { await command('effect give @a minecraft:instant_health 1 5'); await place('Alice', x, 10.5); await place('Bob', x - 2, 10.5); await hit(bob, alice) }
+  const fight = async (x = 15.5) => { await command('effect give @a minecraft:instant_health 1 5'); 
+    for (const name of ['Alice', 'Bob']) await command(`combat untag ${name}`)
+    await place('Alice', x, 10.5)
+    await place('Bob', x - 2, 10.5)
+    alice.texts.length = 0
+    await hit(bob, alice)
+    check(`hit at ${x} starts combat`, await said(alice, 'You are in combat'), `Alice ${alice.entity.position}, Bob ${bob.entity.position}`)
+  }
   await fight()
   await escape('cannot sprint-jump out', 16.5, -60, 10.5, 20.99)
   await fight()
@@ -146,7 +153,7 @@ async function test () {
   await command('tp Bob 16.5 -60 10.5')
   await escape('cannot be knocked out', 18.5, -60, 10.5, 20.99, 3)
   await command('clear Bob')
-  await command('combat untag Alice')
+  for (const name of ['Alice', 'Bob']) await command(`combat untag ${name}`)
 
   // An area with only the floor selected, and a first hit in mid-air
   await place('Alice', 40.5, 0.5)
@@ -158,7 +165,7 @@ async function test () {
   await alice.activateBlock(alice.blockAt(alice.entity.position.offset(0, -1, 0)))
   await sleep(300)
   alice.chat('/combat area create pit pvp exact')
-  await said(alice, 'PvP area pit is ready')
+  check('exact area is made from the floor', await said(alice, 'PvP area pit is ready (20x1x20)'), alice.texts.slice(-2).join(' / '))
   await fight(55.5)
   await escape('exact area: cannot sprint-jump out', 56.5, -60, 10.5, 60.99)
   await fight(55.5)
