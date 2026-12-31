@@ -67,7 +67,7 @@ async function test () {
 
   // ---- Wand and area: 0..20 ----
   alice.chat('/combat wand')
-  check('gives the wand', await until(() => alice.inventory.items().some(item => item.name === 'blaze_rod'), 3000))
+  check('gives the wand', await until(() => alice.inventory.items().some(item => item.name === 'blaze_rod'), 3000), alice.texts.slice(-3).join(' / '))
   alice.setQuickBarSlot(alice.inventory.items().find(item => item.name === 'blaze_rod').slot - 36)
   await place('Alice', 0.5, 0.5)
   alice._client.write('block_dig', { status: 0, location: { x: 0, y: -61, z: 0 }, face: 1, sequence: 1 })
