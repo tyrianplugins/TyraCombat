@@ -23,7 +23,7 @@ jobs:
           java-version: 21
           cache: maven
       - run: mvn -B -ntp package
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: TyraCombat
           path: target/TyraCombat-*.jar
