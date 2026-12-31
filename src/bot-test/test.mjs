@@ -110,6 +110,61 @@ async function test () {
   await walk(alice, EAST, 1500)
   check('can walk out after combat', alice.entity.position.x > 20.5, `x ${alice.entity.position.x.toFixed(2)}`)
 
+  // ---- Jumping out ----
+  const escape = async (name, x, y, z, limit, blows = 0) => {
+    await sleep(500)
+    await command(`tp Alice ${x} ${y} ${z} -90 0`)
+    let furthest = -99
+    let highest = -99
+    const watch = () => { furthest = Math.max(furthest, alice.entity.position.x); highest = Math.max(highest, alice.entity.position.y) }
+    alice.on('move', watch)
+    await alice.look(EAST, 0, true)
+    if (blows === 0) {
+      for (const state of ['forward', 'sprint', 'jump']) alice.setControlState(state, true)
+      await sleep(4000)
+      alice.clearControlStates()
+    }
+    for (let i = 0; i < blows; i++) { await hit(bob, alice).catch(() => {}); await sleep(500) }
+    await sleep(700)
+    alice.off('move', watch)
+    check(name, alice.entity.position.x < limit && furthest < limit + 0.8, `ends at ${alice.entity.position.toString()}, furthest x ${furthest.toFixed(2)}, highest y ${highest.toFixed(2)}`)
+  }
+  const fight = async (x = 15.5) => { await command('effect give @a minecraft:instant_health 1 5'); await place('Alice', x, 10.5); await place('Bob', x - 2, 10.5); await hit(bob, alice) }
+  await fight()
+  await escape('cannot sprint-jump out', 16.5, -60, 10.5, 20.99)
+  await fight()
+  await command('fill 18 -60 9 19 -57 11 stone')
+  await escape('cannot jump out from a high spot', 18.5, -56, 10.5, 20.99)
+  await fight()
+  await command('fill 20 -60 0 20 -59 19 stone')
+  await escape('cannot jump over a low wall outside', 18.5, -56, 10.5, 20.99)
+  await command('fill 18 -60 0 20 -57 19 air')
+  await fight()
+  await command('give Bob minecraft:stick[enchantments={knockback:5}]')
+  await sleep(300)
+  await bob.equip(bob.inventory.items().find(item => item.name === 'stick'), 'hand')
+  await command('tp Bob 16.5 -60 10.5')
+  await escape('cannot be knocked out', 18.5, -60, 10.5, 20.99, 3)
+  await command('clear Bob')
+  await command('combat untag Alice')
+
+  // An area with only the floor selected, and a first hit in mid-air
+  await place('Alice', 40.5, 0.5)
+  alice.chat('/combat wand')
+  await sleep(300)
+  await alice.equip(alice.inventory.items().find(item => item.name === 'blaze_rod'), 'hand')
+  alice._client.write('block_dig', { status: 0, location: { x: 40, y: -61, z: 0 }, face: 1, sequence: 2 })
+  await place('Alice', 59.5, 19.5)
+  await alice.activateBlock(alice.blockAt(alice.entity.position.offset(0, -1, 0)))
+  await sleep(300)
+  alice.chat('/combat area create pit pvp exact')
+  await said(alice, 'PvP area pit is ready')
+  await fight(55.5)
+  await escape('exact area: cannot sprint-jump out', 56.5, -60, 10.5, 60.99)
+  await sleep(200)
+  await command('combat untag Alice')
+  await command('combat untag Bob')
+
   // ---- Kill: summary and loot ----
   await place('Alice', 10.5, 10.5)
   await place('Bob', 12.5, 10.5)
