@@ -1,0 +1,67 @@
+# Színek: MiniMessage (<red>, <bold>, <#ff0000>) vagy & kódok (&c, &l, &#ff0000).
+# <seconds> = hátralévő idő, <opponent> = a legutóbbi ellenfél, több ellenfélnél "Steve +2"
+# Egy üzenet kikapcsolásához állítsd ""-ra.
+
+combat:
+  start: "<red>Harcban vagy! <gray>Ne lépj ki!"
+  end: "<green>Már nem vagy harcban."
+  # A boss bar vagy a gyorssáv feletti szöveg
+  timer: "<red>⚔ <white><opponent> <dark_gray>- <red><seconds> mp"
+  timer-no-opponent: "<red>⚔ Harcban vagy <dark_gray>- <red><seconds> mp"
+
+blocked:
+  command: "<red>Harc közben nem használhatod ezt a parancsot. <gray>(<seconds> mp)"
+  elytra: "<red>Harc közben nem használhatsz kitinszárnyat. <gray>(<seconds> mp)"
+  flight: "<red>Harc közben nem repülhetsz. <gray>(<seconds> mp)"
+  riptide: "<red>Harc közben nem lőheted ki magad a szigonnyal. <gray>(<seconds> mp)"
+  ender-pearl: "<red>Harc közben nem dobhatsz végzetgyöngyöt. <gray>(<seconds> mp)"
+  chorus-fruit: "<red>Harc közben nem ehetsz kórusgyümölcsöt. <gray>(<seconds> mp)"
+  teleport: "<red>Harc közben nem teleportálhatsz. <gray>(<seconds> mp)"
+  leave-pvp-area: "<red>Harc közben nem hagyhatod el a PvP területet. <gray>(<seconds> mp)"
+  enter-safe-area: "<red>Harc közben nem mehetsz be a védett területre. <gray>(<seconds> mp)"
+
+logout:
+  broadcast: "<red>☠ <white><player> <gray>harc közben lépett ki, az ellenfele <white><opponent> <gray>volt."
+  broadcast-no-opponent: "<red>☠ <white><player> <gray>harc közben lépett ki."
+  # Amikor visszajön
+  punished: "<red>Meghaltál, mert harc közben léptél ki."
+
+command:
+  status: "<red>Harcban vagy, még <white><seconds><red> másodpercig. Ellenfél: <white><opponent>"
+  status-no-opponent: "<red>Harcban vagy, még <white><seconds><red> másodpercig."
+  status-safe: "<green>Nem vagy harcban."
+  usage: "<gray>/<command> list, tag \\<játékos> [másodperc], untag \\<játékos>, wand, area, reload"
+  list-header: "<gray>Harcban lévő játékosok: <white><count>"
+  list-entry: "<dark_gray>- <white><player> <gray>ellenfele: <white><opponent> <dark_gray>(<seconds> mp)"
+  list-empty: "<gray>Senki sincs harcban."
+  tagged: "<green><player> harcban van, még <seconds> másodpercig."
+  untagged: "<green><player> már nincs harcban."
+  not-in-combat: "<red><player> nincs harcban."
+  cannot-tag: "<red><player> most nem lehet harcban: kreatív mód, bypass jog vagy kihagyott világ."
+  no-player: "<red>Nincs ilyen játékos a szerveren."
+  bad-seconds: "<red>A másodperc 1 és 3600 közötti szám legyen."
+  players-only: "<red>Ezt csak játékosok használhatják."
+  reloaded: "<green>TyraCombat újratöltve."
+  reload-failed: "<red>Hiba van az egyik fájlban, ezért a régi beállítások maradnak. Nézd meg a konzolt."
+
+wand:
+  name: "<red>PvP terület kijelölő pálca"
+  given: "<gray>Kattints a pálcával <yellow>bal gombbal <gray>az egyik sarokra, <yellow>jobb gombbal <gray>a másikra, aztán írd be: <gold>/combat area create \\<név>"
+  no-room: "<red>Tele van az eszköztárad, nem fér bele a pálca."
+  first: "<gray>Első sarok: <aqua><corner><gray>. Most <yellow>jobb gombbal <gray>jelöld ki a másikat."
+  second: "<gray>Második sarok: <aqua><corner><gray>. Most <yellow>bal gombbal <gray>jelöld ki a másikat."
+  selected: "<gray>Sarok: <aqua><corner><gray>. Kijelölve: <green><size>"
+
+area:
+  usage: "<gray>/<command> area create \\<név> [pvp|safe] [exact], area delete \\<név>, area list"
+  created-pvp: "<green>Kész a PvP terület: <white><name> <green>(<size>). Harc közben nem lehet kimenni belőle."
+  created-safe: "<green>Kész a védett terület: <white><name> <green>(<size>). Harc közben nem lehet bemenni."
+  deleted: "<green>Terület törölve: <white><name>"
+  unknown: "<red>Nincs ilyen terület: <white><name>"
+  exists: "<red>Már van ilyen nevű terület: <white><name><red>. Előbb töröld, vagy válassz másik nevet."
+  bad-name: "<red>A névben csak a-z, 0-9, - és _ lehet, legfeljebb 32 karakter."
+  nothing-selected: "<red>Előbb jelölj ki két sarkot: <gold>/<command> wand"
+  save-failed: "<red>Nem sikerült menteni, ezért újraindítás után elveszik. Nézd meg a konzolt."
+  list-pvp: "<dark_gray>- <red>PvP <white><name> <gray><size>, <world>, innen: <corner>"
+  list-safe: "<dark_gray>- <green>Védett <white><name> <gray><size>, <world>, innen: <corner>"
+  list-empty: "<gray>Még nincs egy terület sem. Kezdd ezzel: <gold>/combat wand"

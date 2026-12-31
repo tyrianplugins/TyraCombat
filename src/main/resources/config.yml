@@ -1,0 +1,106 @@
+# TyraCombat
+# After a change: /combat reload. Messages are in the lang folder.
+
+# auto = each player's own Minecraft language (English or Hungarian), or force "en" / "hu".
+# To add a language, copy lang/en.yml, for example to lang/de.yml.
+language: auto
+
+combat:
+  # How long a player stays in combat after the last hit.
+  seconds: 15
+  # The winner is free as soon as every opponent is dead or gone, without waiting for the timer.
+  end-when-opponent-dies: true
+  # No combat in these worlds.
+  ignored-worlds: []
+  # Hits, arrows, tridents, TNT and end crystals always count. These can be turned off:
+  tag-from:
+    # Wolves and other tamed animals. Their owner is the attacker.
+    pets: true
+    # Splash potions such as poison or weakness.
+    harmful-potions: true
+    # Exploding beds and respawn anchors.
+    beds-and-anchors: true
+
+display:
+  # bossbar, actionbar, both or none
+  type: bossbar
+  # pink, blue, red, green, yellow, purple or white
+  bossbar-color: red
+  # progress, notched_6, notched_10, notched_12 or notched_20
+  bossbar-style: progress
+
+logout:
+  # Which ways of leaving count as combat logging. A server stop or restart never does.
+  punish:
+    # Pressed disconnect, closed the game, or lost the connection.
+    disconnect: true
+    # The connection went silent. Pulling the network cable looks like this too.
+    timeout: true
+    # The client sent something invalid.
+    connection-error: true
+    # Kicked by an admin, an anticheat or a plugin. The timer keeps running, and shows again if they rejoin in time.
+    kick: false
+  # Kill the player. They drop their items like in any other death, and the opponent gets the kill.
+  # With the keepInventory gamerule they keep their items.
+  kill: true
+  # A lightning strike without damage where they stood.
+  lightning: true
+  # Tell everyone in chat.
+  broadcast: true
+  # Write it to plugins/TyraCombat/combat-logs.txt
+  log-to-file: true
+  # Commands run by the console. %player% and %opponent% can be used, for example: "eco take %player% 500"
+  console-commands: []
+
+restrictions:
+  commands:
+    # block = the listed commands don't work in combat. allow = only the listed ones do.
+    mode: block
+    # Without the slash. Other names of the same command are covered as well.
+    # "is home" blocks only /is home, and leaves the rest of /is alone.
+    list:
+      - spawn
+      - home
+      - warp
+      - tpa
+      - tpahere
+      - tpaccept
+      - back
+      - rtp
+      - wild
+      - hub
+      - lobby
+      - server
+      - enderchest
+      - heal
+      - feed
+      - fly
+      - god
+      - repair
+  # true = blocked in combat
+  elytra: true
+  flight: true
+  riptide: false
+  ender-pearl: false
+  chorus-fruit: false
+  teleport:
+    # Stops teleports by commands and plugins, such as a /tpa that was started before the fight.
+    # Turn this off if an arena or duel plugin has to teleport players in combat.
+    block: true
+    # Teleports up to this many blocks still work, because anticheats move players back this way.
+    min-distance: 30
+
+# Areas are made in the game: /combat wand, select two corners, then /combat area create <name>.
+areas:
+  # The wall that players in combat see when they get close to the edge of a PvP or safe area.
+  # Only they see it, and nothing in the world changes.
+  wall:
+    show: true
+    # Any solid block, for example red_stained_glass
+    block: red_wool
+    # How close the player has to be, 2 to 10 blocks.
+    distance: 5
+  # Players can't hurt each other if one of them is in a safe area.
+  no-pvp-in-safe-areas: true
+  # true = in a world with a PvP area, players can only hurt each other inside one.
+  pvp-only-in-pvp-areas: false

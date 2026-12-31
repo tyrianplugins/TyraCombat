@@ -1,0 +1,67 @@
+# Colors: MiniMessage (<red>, <bold>, <#ff0000>) or & codes (&c, &l, &#ff0000).
+# <seconds> = time left, <opponent> = the latest opponent, "Steve +2" if there are more
+# Set a message to "" to turn it off.
+
+combat:
+  start: "<red>You are in combat! <gray>Don't log out!"
+  end: "<green>You are no longer in combat."
+  # The boss bar or action bar
+  timer: "<red>⚔ <white><opponent> <dark_gray>- <red><seconds>s"
+  timer-no-opponent: "<red>⚔ In combat <dark_gray>- <red><seconds>s"
+
+blocked:
+  command: "<red>You can't use this command in combat. <gray>(<seconds>s)"
+  elytra: "<red>You can't glide in combat. <gray>(<seconds>s)"
+  flight: "<red>You can't fly in combat. <gray>(<seconds>s)"
+  riptide: "<red>You can't use Riptide in combat. <gray>(<seconds>s)"
+  ender-pearl: "<red>You can't use ender pearls in combat. <gray>(<seconds>s)"
+  chorus-fruit: "<red>You can't eat chorus fruit in combat. <gray>(<seconds>s)"
+  teleport: "<red>You can't teleport in combat. <gray>(<seconds>s)"
+  leave-pvp-area: "<red>You can't leave the PvP area in combat. <gray>(<seconds>s)"
+  enter-safe-area: "<red>You can't enter a safe area in combat. <gray>(<seconds>s)"
+
+logout:
+  broadcast: "<red>☠ <white><player> <gray>logged out while fighting <white><opponent><gray>."
+  broadcast-no-opponent: "<red>☠ <white><player> <gray>logged out in combat."
+  # When they come back
+  punished: "<red>You died because you logged out in combat."
+
+command:
+  status: "<red>You are in combat with <white><opponent><red> for <white><seconds><red> more seconds."
+  status-no-opponent: "<red>You are in combat for <white><seconds><red> more seconds."
+  status-safe: "<green>You are not in combat."
+  usage: "<gray>/<command> list, tag \\<player> [seconds], untag \\<player>, wand, area, reload"
+  list-header: "<gray>Players in combat: <white><count>"
+  list-entry: "<dark_gray>- <white><player> <gray>against <white><opponent> <dark_gray>(<seconds>s)"
+  list-empty: "<gray>Nobody is in combat."
+  tagged: "<green><player> is in combat for <seconds> seconds."
+  untagged: "<green><player> is no longer in combat."
+  not-in-combat: "<red><player> is not in combat."
+  cannot-tag: "<red><player> can't be in combat now: creative mode, bypass permission or ignored world."
+  no-player: "<red>No such player online."
+  bad-seconds: "<red>Seconds must be a number from 1 to 3600."
+  players-only: "<red>Only players can do this."
+  reloaded: "<green>TyraCombat reloaded."
+  reload-failed: "<red>There is a mistake in one of the files, so the old settings stay. See the console."
+
+wand:
+  name: "<red>PvP area wand"
+  given: "<gray>With the wand, <yellow>left click <gray>one corner and <yellow>right click <gray>the other. Then type <gold>/combat area create \\<name><gray>."
+  no-room: "<red>Your inventory is full, so there's no room for the wand."
+  first: "<gray>First corner: <aqua><corner><gray>. Now <yellow>right click <gray>the other one."
+  second: "<gray>Second corner: <aqua><corner><gray>. Now <yellow>left click <gray>the other one."
+  selected: "<gray>Corner: <aqua><corner><gray>. Selected: <green><size>"
+
+area:
+  usage: "<gray>/<command> area create \\<name> [pvp|safe] [exact], area delete \\<name>, area list"
+  created-pvp: "<green>PvP area <white><name> <green>is ready (<size>). Players in combat can't leave it."
+  created-safe: "<green>Safe area <white><name> <green>is ready (<size>). Players in combat can't enter it."
+  deleted: "<green>Area <white><name> <green>deleted."
+  unknown: "<red>There is no area called <white><name><red>."
+  exists: "<red>There is already an area called <white><name><red>. Delete it first, or pick another name."
+  bad-name: "<red>Use only a-z, 0-9, - and _ in the name, at most 32 characters."
+  nothing-selected: "<red>Select two corners first: <gold>/<command> wand"
+  save-failed: "<red>The change couldn't be saved, so it is lost after a restart. See the console."
+  list-pvp: "<dark_gray>- <red>PvP <white><name> <gray><size>, <world>, from <corner>"
+  list-safe: "<dark_gray>- <green>Safe <white><name> <gray><size>, <world>, from <corner>"
+  list-empty: "<gray>There are no areas yet. Start with <gold>/combat wand<gray>."

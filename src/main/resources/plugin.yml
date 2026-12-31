@@ -1,0 +1,26 @@
+name: TyraCombat
+version: '${project.version}'
+main: com.tyrianplugins.tyracombat.TyraCombat
+api-version: '1.21.11'
+author: Tyrian Plugins
+description: Keeps players in the fight. Logging out in combat has a price.
+website: https://github.com/tyrianplugins
+softdepend: [PlaceholderAPI]
+
+commands:
+  tyracombat:
+    description: See if you are in combat, or manage combat as an admin.
+    usage: /combat
+    aliases: [combat, combatlog, ct]
+    permission: tyracombat.use
+
+permissions:
+  tyracombat.use:
+    description: Allows /combat, to see your own timer.
+    default: true
+  tyracombat.admin:
+    description: Allows the admin commands: list, tag, untag, wand, area and reload.
+    default: op
+  tyracombat.bypass:
+    description: Never in combat, and never puts others in combat.
+    default: false
