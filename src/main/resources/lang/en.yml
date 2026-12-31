@@ -8,6 +8,9 @@ combat:
   # The boss bar or action bar
   timer: "<red>⚔ <white><opponent> <dark_gray>- <red><seconds>s"
   timer-no-opponent: "<red>⚔ In combat <dark_gray>- <red><seconds>s"
+  # After a kill, in hearts
+  summary-won: "<green>You beat <white><opponent><green>! <gray>Dealt <red><dealt> ❤ <gray>in <hits> hits, took <red><taken> ❤<gray>. You have <red><health> ❤ <gray>left."
+  summary-lost: "<white><opponent> <gray>had <red><health> ❤ <gray>left. You dealt <red><dealt> ❤ <gray>in <hits> hits."
 
 blocked:
   command: "<red>You can't use this command in combat. <gray>(<seconds>s)"
@@ -23,6 +26,9 @@ blocked:
 logout:
   broadcast: "<red>☠ <white><player> <gray>logged out while fighting <white><opponent><gray>."
   broadcast-no-opponent: "<red>☠ <white><player> <gray>logged out in combat."
+  # On Discord, with its formatting. <place> = world and coordinates
+  discord: "☠ **<player>** logged out while fighting **<opponent>** (<seconds>s left, <place>)"
+  discord-no-opponent: "☠ **<player>** logged out in combat (<seconds>s left, <place>)"
   # When they come back
   punished: "<red>You died because you logged out in combat."
 
@@ -53,9 +59,15 @@ wand:
   selected: "<gray>Corner: <aqua><corner><gray>. Selected: <green><size>"
 
 area:
-  usage: "<gray>/<command> area create \\<name> [pvp|safe] [exact], area delete \\<name>, area list"
+  help: "<gray>/<command> area create \\<name> [pvp|safe] [exact], area redefine \\<name>, area delete \\<name>, area list"
   created-pvp: "<green>PvP area <white><name> <green>is ready (<size>). Players in combat can't leave it."
   created-safe: "<green>Safe area <white><name> <green>is ready (<size>). Players in combat can't enter it."
+  redefined: "<green>Area <white><name> <green>now covers your selection (<size>)."
+  # Above the hotbar
+  entered-pvp: "<red>⚔ PvP area"
+  entered-safe: "<green>Safe area"
+  left-pvp: "<gray>You left the PvP area"
+  left-safe: "<gray>You left the safe area"
   deleted: "<green>Area <white><name> <green>deleted."
   unknown: "<red>There is no area called <white><name><red>."
   exists: "<red>There is already an area called <white><name><red>. Delete it first, or pick another name."
@@ -65,3 +77,6 @@ area:
   list-pvp: "<dark_gray>- <red>PvP <white><name> <gray><size>, <world>, from <corner>"
   list-safe: "<dark_gray>- <green>Safe <white><name> <gray><size>, <world>, from <corner>"
   list-empty: "<gray>There are no areas yet. Start with <gold>/combat wand<gray>."
+
+loot:
+  protected: "<red>This belongs to <white><killer> <red>for <seconds>s"

@@ -5,21 +5,27 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.LongSupplier;
 import net.kyori.adventure.bossbar.BossBar;
+import net.kyori.adventure.key.Key;
+import net.kyori.adventure.sound.Sound;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
-import org.bukkit.OfflinePlayer;
+import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerTeleportEvent.TeleportCause;
 
 /** Knows who is in combat, and shows it to them. Main thread only. */
 public final class CombatManager implements Runnable {
+
+    private static final Sound START = Sound.sound(Key.key("block.note_block.bass"), Sound.Source.MASTER, 1, 0.7f);
+    private static final Sound END = Sound.sound(Key.key("block.note_block.pling"), Sound.Source.MASTER, 0.6f, 1.6f);
 
     private final TyraCombat plugin;
     private final LongSupplier clock;
@@ -32,9 +38,10 @@ public final class CombatManager implements Runnable {
 
     /** Creative, spectator, dead and bypassing players, and everyone in an ignored world, can't be in combat. */
     public boolean canFight(Player player) {
+        Set<String> ignored = this.plugin.settings().ignoredWorlds();
         return (player.getGameMode() == GameMode.SURVIVAL || player.getGameMode() == GameMode.ADVENTURE)
             && !player.isDead()
-            && !this.plugin.settings().ignoredWorlds().contains(player.getWorld().getName().toLowerCase(Locale.ROOT))
+            && (ignored.isEmpty() || !ignored.contains(player.getWorld().getName().toLowerCase(Locale.ROOT)))
             && !player.hasPermission("tyracombat.bypass");
     }
 
@@ -54,7 +61,7 @@ public final class CombatManager implements Runnable {
             tag = new CombatTag();
             this.tags.put(player.getUniqueId(), tag);
         }
-        tag.hit(opponent.getUniqueId(), this.now(), this.plugin.settings().durationMillis());
+        tag.hit(opponent.getUniqueId(), opponent.getName(), this.now(), this.plugin.settings().durationMillis());
         this.begin(player, tag, started);
     }
 
@@ -69,6 +76,7 @@ public final class CombatManager implements Runnable {
     private void begin(Player player, CombatTag tag, boolean started) {
         if (started) {
             this.plugin.messages().send(player, "combat.start", this.values(tag));
+            this.sound(player, START);
             if (this.plugin.settings().blockElytra() && player.isGliding()) {
                 player.setGliding(false);
             }
@@ -98,12 +106,66 @@ public final class CombatManager implements Runnable {
 
     /** "Steve", or "Steve +2" when fighting more players. Empty if there is no opponent. */
     public String opponentText(UUID player) {
-        List<UUID> opponents = this.opponents(player);
-        if (opponents.isEmpty()) {
-            return "";
+        CombatTag tag = this.tags.get(player);
+        return tag == null || tag.over(this.now()) ? "" : tag.opponentText(this.now());
+    }
+
+    String latestOpponent(UUID player) {
+        CombatTag tag = this.tags.get(player);
+        return tag == null ? "?" : tag.latestOpponent();
+    }
+
+    /** Remembers a hit for the summary at the end. */
+    void addDamage(Player attacker, Player victim, double damage) {
+        CombatTag tag = this.tags.get(attacker.getUniqueId());
+        if (tag != null && tag.hasOpponent(victim.getUniqueId())) {
+            tag.addDamage(victim.getUniqueId(), damage);
         }
-        String name = name(opponents.getFirst());
-        return opponents.size() == 1 ? name : name + " +" + (opponents.size() - 1);
+    }
+
+    /** Tells both players how the fight went. Has to run before their combat ends. */
+    void summary(Player winner, Player loser) {
+        CombatTag won = this.tags.get(winner.getUniqueId());
+        CombatTag lost = this.tags.get(loser.getUniqueId());
+        if (!this.plugin.settings().summary() || winner.equals(loser) || won == null || lost == null || !won.hasOpponent(loser.getUniqueId())) {
+            return;
+        }
+        this.summary(winner, "combat.summary-won", loser, won.damageTo(loser.getUniqueId()), lost.damageTo(winner.getUniqueId()), winner.getHealth());
+        this.summary(loser, "combat.summary-lost", winner, lost.damageTo(winner.getUniqueId()), won.damageTo(loser.getUniqueId()), winner.getHealth());
+    }
+
+    private void summary(Player player, String key, Player opponent, CombatTag.Damage dealt, CombatTag.Damage taken, double health) {
+        this.plugin.messages().send(player, key,
+            Placeholder.unparsed("opponent", opponent.getName()),
+            Placeholder.unparsed("dealt", hearts(player, dealt.total)),
+            Placeholder.unparsed("hits", String.valueOf(dealt.hits)),
+            Placeholder.unparsed("taken", hearts(player, taken.total)),
+            Placeholder.unparsed("health", hearts(player, health)));
+    }
+
+    private static String hearts(Player player, double health) {
+        return String.format(player.locale(), "%.1f", health / 2);
+    }
+
+    /** Puts an item on cooldown. It ends early if the combat does. */
+    void cooldown(Player player, Material item) {
+        Integer ticks = this.plugin.settings().cooldowns().get(item);
+        CombatTag tag = this.tags.get(player.getUniqueId());
+        if (ticks != null && tag != null && !tag.over(this.now())) {
+            // One tick later, because the game sets its own ender pearl cooldown after the throw
+            Bukkit.getScheduler().runTask(this.plugin, () -> {
+                if (this.tags.get(player.getUniqueId()) == tag) {
+                    player.setCooldown(item, ticks);
+                    tag.cooldowns.add(item);
+                }
+            });
+        }
+    }
+
+    private void sound(Player player, Sound sound) {
+        if (this.plugin.settings().sounds()) {
+            player.playSound(sound);
+        }
     }
 
     List<Player> inCombat() {
@@ -124,8 +186,10 @@ public final class CombatManager implements Runnable {
             return false;
         }
         this.hide(player, tag);
+        tag.cooldowns.forEach(item -> player.setCooldown(item, 0));
         if (tell) {
             this.plugin.messages().send(player, "combat.end");
+            this.sound(player, END);
         }
         return true;
     }
@@ -180,7 +244,7 @@ public final class CombatManager implements Runnable {
                 this.show(player, tag);
                 Settings settings = this.plugin.settings();
                 if (settings.wall()) {
-                    tag.wall.update(player, this.plugin.areas(), settings.wallBlock().createBlockData(), settings.wallDistance());
+                    tag.wall.update(player, this.plugin.areas(), settings.wallLook(), settings.wallDistance());
                 }
             }
         }
@@ -215,11 +279,20 @@ public final class CombatManager implements Runnable {
 
     private void show(Player player, CombatTag tag) {
         Settings settings = this.plugin.settings();
+        long seconds = tag.seconds(this.now());
+        String opponent = tag.opponentText(this.now());
+        if (seconds == tag.shownSeconds && opponent.equals(tag.shownOpponent)) {
+            if (tag.bar != null) {
+                tag.bar.progress(tag.progress(this.now()));
+            }
+            return;
+        }
+        tag.shownSeconds = seconds;
+        tag.shownOpponent = opponent;
         TagResolver values = this.values(tag);
-        String key = tag.opponents(this.now()).isEmpty() ? "combat.timer-no-opponent" : "combat.timer";
+        String key = opponent.isEmpty() ? "combat.timer-no-opponent" : "combat.timer";
         Component text = this.plugin.messages().get(player, key, values);
         if (text == null) {
-            this.hideTimer(player, tag);
             return;
         }
         if (settings.actionBar()) {
@@ -242,6 +315,7 @@ public final class CombatManager implements Runnable {
     }
 
     private void hideTimer(Player player, CombatTag tag) {
+        tag.shownSeconds = -1;
         if (tag.bar != null) {
             player.hideBossBar(tag.bar);
             tag.bar = null;
@@ -271,23 +345,13 @@ public final class CombatManager implements Runnable {
     }
 
     private TagResolver values(CombatTag tag) {
-        List<UUID> opponents = tag.opponents(this.now());
-        String name = opponents.isEmpty() ? "?" : name(opponents.getFirst());
+        String opponent = tag.opponentText(this.now());
         return TagResolver.resolver(
             Placeholder.unparsed("seconds", String.valueOf(tag.seconds(this.now()))),
-            Placeholder.unparsed("opponent", opponents.size() < 2 ? name : name + " +" + (opponents.size() - 1)));
+            Placeholder.unparsed("opponent", opponent.isEmpty() ? "?" : opponent));
     }
 
-    static String name(UUID id) {
-        Player player = Bukkit.getPlayer(id);
-        if (player != null) {
-            return player.getName();
-        }
-        OfflinePlayer offline = Bukkit.getOfflinePlayer(id);
-        return offline.getName() == null ? "?" : offline.getName();
-    }
-
-    private long now() {
+    long now() {
         return this.clock.getAsLong();
     }
 }

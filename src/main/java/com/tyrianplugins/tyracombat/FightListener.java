@@ -82,6 +82,7 @@ final class FightListener implements Listener {
             Player attacker = this.attacker(event, victim);
             if (attacker != null) {
                 this.plugin.combat().fight(attacker, victim);
+                this.plugin.combat().addDamage(attacker, victim, Math.min(event.getFinalDamage(), victim.getHealth()));
             }
         }
     }

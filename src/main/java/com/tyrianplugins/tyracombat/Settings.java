@@ -1,13 +1,16 @@
 package com.tyrianplugins.tyracombat;
 
+import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
 import net.kyori.adventure.bossbar.BossBar;
 import org.bukkit.Material;
+import org.bukkit.block.data.BlockData;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.event.player.PlayerQuitEvent.QuitReason;
 
@@ -40,10 +43,16 @@ public record Settings(
     boolean blockTeleports,
     double teleportDistance,
     boolean wall,
-    Material wallBlock,
+    BlockData wallLook,
     int wallDistance,
     boolean safeAreasNoPvp,
-    boolean pvpAreasOnly
+    boolean pvpAreasOnly,
+    boolean areaMessages,
+    boolean summary,
+    boolean sounds,
+    String discordWebhook,
+    Map<Material, Integer> cooldowns,
+    long lootMillis
 ) {
 
     public static Settings read(FileConfiguration config, Logger log) {
@@ -100,11 +109,39 @@ public record Settings(
             config.getBoolean("restrictions.teleport.block"),
             Math.max(0, config.getDouble("restrictions.teleport.min-distance")),
             config.getBoolean("areas.wall.show"),
-            block(config, log),
+            block(config, log).createBlockData(),
             Math.clamp(config.getInt("areas.wall.distance"), 2, 10),
             config.getBoolean("areas.no-pvp-in-safe-areas"),
-            config.getBoolean("areas.pvp-only-in-pvp-areas")
+            config.getBoolean("areas.pvp-only-in-pvp-areas"),
+            config.getBoolean("areas.enter-messages"),
+            config.getBoolean("combat.fight-summary"),
+            config.getBoolean("display.sounds"),
+            webhook(config, log),
+            cooldowns(config),
+            Math.clamp(config.getInt("loot.only-killer-seconds"), 0, 300) * 1000L
         );
+    }
+
+    /** Seconds in the config, ticks here. Items without a cooldown are left out. */
+    private static Map<Material, Integer> cooldowns(FileConfiguration config) {
+        Map<Material, Integer> result = new EnumMap<>(Material.class);
+        for (Material material : List.of(Material.ENDER_PEARL, Material.GOLDEN_APPLE, Material.ENCHANTED_GOLDEN_APPLE)) {
+            String key = material.name().toLowerCase(Locale.ROOT).replace('_', '-');
+            int seconds = Math.clamp(config.getInt("restrictions.cooldowns." + key), 0, 3600);
+            if (seconds > 0) {
+                result.put(material, seconds * 20);
+            }
+        }
+        return result;
+    }
+
+    private static String webhook(FileConfiguration config, Logger log) {
+        String address = config.getString("logout.discord-webhook", "").trim();
+        if (!address.isEmpty() && !address.startsWith("https://")) {
+            log.warning("config.yml: logout.discord-webhook must start with https://, so it is off.");
+            return "";
+        }
+        return address;
     }
 
     private static Material block(FileConfiguration config, Logger log) {

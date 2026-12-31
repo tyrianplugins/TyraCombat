@@ -2,7 +2,9 @@ package com.tyrianplugins.tyracombat;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -17,6 +19,8 @@ final class Areas {
 
     private final File file;
     private final Map<String, Area> areas = new TreeMap<>();
+    private final Map<String, List<Area>> byWorld = new HashMap<>();
+    private int version;
 
     private Areas(File file) {
         this.file = file;
@@ -41,6 +45,7 @@ final class Areas {
                 type.equals("pvp") ? Area.Kind.PVP : Area.Kind.SAFE, section.getBoolean("exact"),
                 from.get(0), from.get(1), from.get(2), to.get(0), to.get(1), to.get(2)));
         }
+        result.sort();
         return result;
     }
 
@@ -68,34 +73,46 @@ final class Areas {
 
     void add(Area area) throws IOException {
         this.areas.put(area.name(), area);
+        this.sort();
         this.save();
     }
 
     void remove(Area area) throws IOException {
         this.areas.remove(area.name());
+        this.sort();
         this.save();
     }
 
     boolean any(String world, Area.Kind kind) {
-        for (Area area : this.areas.values()) {
-            if (area.kind() == kind && area.world().equals(world)) {
+        for (Area area : this.in(world)) {
+            if (area.kind() == kind) {
                 return true;
             }
         }
         return false;
     }
 
-    boolean inside(String world, int x, int y, int z, Area.Kind kind) {
-        for (Area area : this.areas.values()) {
-            if (area.kind() == kind && area.world().equals(world) && area.contains(x, y, z)) {
-                return true;
-            }
-        }
-        return false;
+    boolean none(String world) {
+        return this.in(world).isEmpty();
     }
 
     boolean inside(Location place, Area.Kind kind) {
-        return this.inside(place.getWorld().getName(), place.getBlockX(), place.getBlockY(), place.getBlockZ(), kind);
+        return !this.areas.isEmpty()
+            && inside(this.in(place.getWorld().getName()), place.getBlockX(), place.getBlockY(), place.getBlockZ(), kind);
+    }
+
+    static boolean inside(List<Area> areas, int x, int y, int z, Area.Kind kind) {
+        for (Area area : areas) {
+            if (area.kind() == kind && area.contains(x, y, z)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** What a player is told about a place. A safe area inside a PvP area counts as safe. */
+    Area.Kind kindAt(Location place) {
+        return this.inside(place, Area.Kind.SAFE) ? Area.Kind.SAFE : this.inside(place, Area.Kind.PVP) ? Area.Kind.PVP : null;
     }
 
     /** May someone in combat go from one place to the other? */
@@ -105,13 +122,35 @@ final class Areas {
             && (this.inside(from, Area.Kind.SAFE) || !this.inside(to, Area.Kind.SAFE));
     }
 
-    /** Is an edge that could stop this player close enough to show the wall? */
-    boolean edgeNear(Location place, int distance) {
-        for (Area area : this.areas.values()) {
-            if (area.world().equals(place.getWorld().getName()) && area.edgeNear(place, distance)) {
-                return true;
+    /** The areas within this distance, or none if no edge is close enough to show the wall. */
+    List<Area> near(Location place, int distance) {
+        List<Area> world = this.in(place.getWorld().getName());
+        if (world.isEmpty()) {
+            return world;
+        }
+        List<Area> result = new ArrayList<>();
+        boolean edge = false;
+        for (Area area : world) {
+            if (area.near(place, distance)) {
+                result.add(area);
+                edge |= !area.deepInside(place, distance);
             }
         }
-        return false;
+        return edge ? result : List.of();
+    }
+
+    private List<Area> in(String world) {
+        return this.byWorld.getOrDefault(world, List.of());
+    }
+
+    private void sort() {
+        this.byWorld.clear();
+        this.areas.values().forEach(area -> this.byWorld.computeIfAbsent(area.world(), name -> new ArrayList<>()).add(area));
+        this.version++;
+    }
+
+    /** Goes up with every change. */
+    int version() {
+        return this.version;
     }
 }

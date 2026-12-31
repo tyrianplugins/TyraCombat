@@ -10,6 +10,8 @@ combat:
   seconds: 15
   # The winner is free as soon as every opponent is dead or gone, without waiting for the timer.
   end-when-opponent-dies: true
+  # After a kill, tell both players the damage, the hits and the hearts the winner had left.
+  fight-summary: true
   # No combat in these worlds.
   ignored-worlds: []
   # Hits, arrows, tridents, TNT and end crystals always count. These can be turned off:
@@ -28,6 +30,8 @@ display:
   bossbar-color: red
   # progress, notched_6, notched_10, notched_12 or notched_20
   bossbar-style: progress
+  # A short sound when combat starts and ends.
+  sounds: true
 
 logout:
   # Which ways of leaving count as combat logging. A server stop or restart never does.
@@ -49,6 +53,9 @@ logout:
   broadcast: true
   # Write it to plugins/TyraCombat/combat-logs.txt
   log-to-file: true
+  # Post it to a Discord channel. In Discord: channel settings, Integrations, Webhooks, Copy Webhook URL.
+  # Keep the address secret: whoever has it can post there.
+  discord-webhook: ""
   # Commands run by the console. %player% and %opponent% can be used, for example: "eco take %player% 500"
   console-commands: []
 
@@ -83,12 +90,21 @@ restrictions:
   riptide: false
   ender-pearl: false
   chorus-fruit: false
+  # Seconds between two uses in combat, shown on the item. 0 = the normal game. Gone when the combat ends.
+  cooldowns:
+    ender-pearl: 0
+    golden-apple: 0
+    enchanted-golden-apple: 0
   teleport:
     # Stops teleports by commands and plugins, such as a /tpa that was started before the fight.
     # Turn this off if an arena or duel plugin has to teleport players in combat.
     block: true
     # Teleports up to this many blocks still work, because anticheats move players back this way.
     min-distance: 30
+
+loot:
+  # For this many seconds, only the killer can pick up what a player dropped. 0 = anyone at once.
+  only-killer-seconds: 10
 
 # Areas are made in the game: /combat wand, select two corners, then /combat area create <name>.
 areas:
@@ -100,6 +116,8 @@ areas:
     block: red_wool
     # How close the player has to be, 2 to 10 blocks.
     distance: 5
+  # A text above the hotbar when a player walks in or out.
+  enter-messages: true
   # Players can't hurt each other if one of them is in a safe area.
   no-pvp-in-safe-areas: true
   # true = in a world with a PvP area, players can only hurt each other inside one.

@@ -37,10 +37,14 @@ final class YamlFiles {
     static boolean addMissing(YamlConfiguration config, YamlConfiguration defaults) {
         boolean changed = false;
         for (String key : defaults.getKeys(true)) {
-            if (defaults.isConfigurationSection(key) || config.contains(key)) {
+            if (config.contains(key)) {
                 continue;
             }
-            config.set(key, defaults.get(key));
+            if (defaults.isConfigurationSection(key)) {
+                config.createSection(key);
+            } else {
+                config.set(key, defaults.get(key));
+            }
             config.setComments(key, defaults.getComments(key));
             changed = true;
         }

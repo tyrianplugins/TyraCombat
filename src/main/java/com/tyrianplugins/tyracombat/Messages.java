@@ -27,17 +27,18 @@ public final class Messages {
         Map.entry('n', "underlined"), Map.entry('o', "italic"));
 
     private final String language;
-    private final Map<String, YamlConfiguration> languages;
+    /** By language, then by key. The & codes are already converted. */
+    private final Map<String, Map<String, String>> languages;
 
-    private Messages(String language, Map<String, YamlConfiguration> languages) {
+    private Messages(String language, Map<String, Map<String, String>> languages) {
         this.language = language;
         this.languages = languages;
     }
 
     static Messages load(JavaPlugin plugin, String language) throws Exception {
-        Map<String, YamlConfiguration> languages = new HashMap<>();
-        languages.put("en", YamlFiles.load(plugin, "lang/en.yml"));
-        languages.put("hu", YamlFiles.load(plugin, "lang/hu.yml"));
+        Map<String, Map<String, String>> languages = new HashMap<>();
+        languages.put("en", texts(YamlFiles.load(plugin, "lang/en.yml")));
+        languages.put("hu", texts(YamlFiles.load(plugin, "lang/hu.yml")));
         // Any other file in the folder is a language too: de.yml is used for German clients.
         File[] files = new File(plugin.getDataFolder(), "lang").listFiles((dir, name) -> name.endsWith(".yml"));
         for (File file : files == null ? new File[0] : files) {
@@ -45,7 +46,7 @@ public final class Messages {
             if (!languages.containsKey(name)) {
                 YamlConfiguration config = new YamlConfiguration();
                 config.load(file);
-                languages.put(name, config);
+                languages.put(name, texts(config));
             }
         }
         if (!language.equals("auto") && !languages.containsKey(language)) {
@@ -58,12 +59,22 @@ public final class Messages {
     public Component get(CommandSender viewer, String key, TagResolver... values) {
         String wanted = !this.language.equals("auto") ? this.language
             : viewer instanceof Player player ? player.locale().getLanguage() : "en";
-        YamlConfiguration english = this.languages.get("en");
-        String text = this.languages.getOrDefault(wanted, english).getString(key);
+        Map<String, String> english = this.languages.get("en");
+        String text = this.languages.getOrDefault(wanted, english).get(key);
         if (text == null) {
-            text = english.getString(key, key);
+            text = english.getOrDefault(key, key);
         }
-        return text.isEmpty() ? null : MiniMessage.miniMessage().deserialize(convert(text), values);
+        return text.isEmpty() ? null : MiniMessage.miniMessage().deserialize(text, values);
+    }
+
+    private static Map<String, String> texts(YamlConfiguration config) {
+        Map<String, String> result = new HashMap<>();
+        for (String key : config.getKeys(true)) {
+            if (!config.isConfigurationSection(key)) {
+                result.put(key, convert(config.getString(key, "")));
+            }
+        }
+        return result;
     }
 
     public void send(CommandSender viewer, String key, TagResolver... values) {

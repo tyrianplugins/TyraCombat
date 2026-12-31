@@ -22,16 +22,22 @@ record Area(String name, String world, Kind kind, boolean exact, int minX, int m
             && (!this.exact || y >= this.minY && y <= this.maxY);
     }
 
-    /** Is some part of the area's edge this close, or closer? */
-    boolean edgeNear(Location place, int distance) {
+    /** Is the area this close, or closer? Also true inside it. */
+    boolean near(Location place, int distance) {
         int x = place.getBlockX();
         int y = place.getBlockY();
         int z = place.getBlockZ();
-        boolean near = x >= this.minX - distance && x <= this.maxX + distance && z >= this.minZ - distance && z <= this.maxZ + distance
+        return x >= this.minX - distance && x <= this.maxX + distance && z >= this.minZ - distance && z <= this.maxZ + distance
             && (!this.exact || y >= this.minY - distance && y <= this.maxY + distance);
-        boolean deepInside = x > this.minX + distance && x < this.maxX - distance && z > this.minZ + distance && z < this.maxZ - distance
+    }
+
+    /** Inside, with every edge further away than this. */
+    boolean deepInside(Location place, int distance) {
+        int x = place.getBlockX();
+        int y = place.getBlockY();
+        int z = place.getBlockZ();
+        return x > this.minX + distance && x < this.maxX - distance && z > this.minZ + distance && z < this.maxZ - distance
             && (!this.exact || y > this.minY + distance && y < this.maxY - distance);
-        return near && !deepInside;
     }
 
     String size() {

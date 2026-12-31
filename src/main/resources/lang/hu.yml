@@ -8,6 +8,9 @@ combat:
   # A boss bar vagy a gyorssáv feletti szöveg
   timer: "<red>⚔ <white><opponent> <dark_gray>- <red><seconds> mp"
   timer-no-opponent: "<red>⚔ Harcban vagy <dark_gray>- <red><seconds> mp"
+  # Ölés után, szívben
+  summary-won: "<green>Legyőzted: <white><opponent><green>! <gray>Sebzésed: <red><dealt> ❤ <gray>(<hits> ütés), kaptál: <red><taken> ❤<gray>. Maradt <red><health> ❤ <gray>életed."
+  summary-lost: "<gray>Az ellenfelednek (<white><opponent><gray>) <red><health> ❤ <gray>élete maradt. A te sebzésed: <red><dealt> ❤ <gray>(<hits> ütés)."
 
 blocked:
   command: "<red>Harc közben nem használhatod ezt a parancsot. <gray>(<seconds> mp)"
@@ -23,6 +26,9 @@ blocked:
 logout:
   broadcast: "<red>☠ <white><player> <gray>harc közben lépett ki, az ellenfele <white><opponent> <gray>volt."
   broadcast-no-opponent: "<red>☠ <white><player> <gray>harc közben lépett ki."
+  # A Discordon, annak a formázásával. <place> = világ és koordináták
+  discord: "☠ **<player>** harc közben lépett ki, az ellenfele **<opponent>** volt (<seconds> mp volt hátra, <place>)"
+  discord-no-opponent: "☠ **<player>** harc közben lépett ki (<seconds> mp volt hátra, <place>)"
   # Amikor visszajön
   punished: "<red>Meghaltál, mert harc közben léptél ki."
 
@@ -53,9 +59,15 @@ wand:
   selected: "<gray>Sarok: <aqua><corner><gray>. Kijelölve: <green><size>"
 
 area:
-  usage: "<gray>/<command> area create \\<név> [pvp|safe] [exact], area delete \\<név>, area list"
+  help: "<gray>/<command> area create \\<név> [pvp|safe] [exact], area redefine \\<név>, area delete \\<név>, area list"
   created-pvp: "<green>Kész a PvP terület: <white><name> <green>(<size>). Harc közben nem lehet kimenni belőle."
   created-safe: "<green>Kész a védett terület: <white><name> <green>(<size>). Harc közben nem lehet bemenni."
+  redefined: "<green>Új helye van ennek a területnek: <white><name> <green>(<size>)."
+  # A gyorssáv felett
+  entered-pvp: "<red>⚔ PvP terület"
+  entered-safe: "<green>Védett terület"
+  left-pvp: "<gray>Elhagytad a PvP területet"
+  left-safe: "<gray>Elhagytad a védett területet"
   deleted: "<green>Terület törölve: <white><name>"
   unknown: "<red>Nincs ilyen terület: <white><name>"
   exists: "<red>Már van ilyen nevű terület: <white><name><red>. Előbb töröld, vagy válassz másik nevet."
@@ -65,3 +77,6 @@ area:
   list-pvp: "<dark_gray>- <red>PvP <white><name> <gray><size>, <world>, innen: <corner>"
   list-safe: "<dark_gray>- <green>Védett <white><name> <gray><size>, <world>, innen: <corner>"
   list-empty: "<gray>Még nincs egy terület sem. Kezdd ezzel: <gold>/combat wand"
+
+loot:
+  protected: "<red>Ez még <white><seconds> <red>mp-ig csak az övé: <white><killer>"

@@ -8,12 +8,14 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.command.Command;
+import org.bukkit.entity.EnderPearl;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityToggleGlideEvent;
+import org.bukkit.event.entity.ProjectileLaunchEvent;
 import org.bukkit.event.player.PlayerCommandPreprocessEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerItemConsumeEvent;
@@ -113,6 +115,18 @@ final class RestrictionListener implements Listener {
             event.setCancelled(true);
             this.plugin.combat().notice(event.getPlayer(), "blocked.chorus-fruit");
         }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void afterThrow(ProjectileLaunchEvent event) {
+        if (event.getEntity() instanceof EnderPearl pearl && pearl.getShooter() instanceof Player player) {
+            this.plugin.combat().cooldown(player, Material.ENDER_PEARL);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void afterEating(PlayerItemConsumeEvent event) {
+        this.plugin.combat().cooldown(event.getPlayer(), event.getItem().getType());
     }
 
     /** Catches a /tpa or /home that was started before the fight. Short ones are let through: anticheats use those. */

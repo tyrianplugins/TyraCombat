@@ -21,6 +21,7 @@ On the Tyrian server core, leave `gameplay.combat-tag.enabled` off in `tyrian.ym
 | `/combat untag <player>` | `tyracombat.admin` | op | End a player's combat |
 | `/combat wand` | `tyracombat.admin` | op | Get the wand to select an area |
 | `/combat area create <name> [pvp\|safe] [exact]` | `tyracombat.admin` | op | Make an area from the selection |
+| `/combat area redefine <name>` | `tyracombat.admin` | op | Move an area to your new selection |
 | `/combat area delete <name>` | `tyracombat.admin` | op | Delete an area |
 | `/combat area list` | `tyracombat.admin` | op | All areas |
 | `/combat reload` | `tyracombat.admin` | op | Reload the config and messages |
@@ -56,6 +57,17 @@ To allow PvP only inside PvP areas, turn on `areas.pvp-only-in-pvp-areas`.
 
 The server can't tell a crash or an internet outage from someone leaving on purpose. If that is a problem for your players, turn off `logout.kill` and use `logout.console-commands` for a milder punishment.
 
+## Extras
+
+| Extra | Default | Setting |
+|---|---|---|
+| Only the killer can take the loot | 10 seconds | `loot.only-killer-seconds` |
+| Fight summary after a kill | on | `combat.fight-summary` |
+| Combat logs on Discord | off | `logout.discord-webhook` |
+| Cooldowns in combat: ender pearl, golden apple, enchanted golden apple | off | `restrictions.cooldowns` |
+| Text when entering or leaving an area | on | `areas.enter-messages` |
+| Sounds | on | `display.sounds` |
+
 ## Placeholders
 
 | Placeholder | Value |
@@ -66,4 +78,4 @@ The server can't tell a crash or an internet outage from someone leaving on purp
 
 ## Building
 
-`mvn package` creates `target/TyraCombat-<version>.jar`. GitHub Actions builds every push, and publishes a release when the version in `pom.xml` is new.
+`mvn package` creates `target/TyraCombat-<version>.jar`. GitHub Actions builds every push and tests it with bot players on a real Purpur server (`src/bot-test`). When the version in `pom.xml` is new, a push to `main` also publishes a release.

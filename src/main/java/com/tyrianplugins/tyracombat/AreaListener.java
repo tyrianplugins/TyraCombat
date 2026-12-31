@@ -1,5 +1,6 @@
 package com.tyrianplugins.tyracombat;
 
+import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -38,6 +39,30 @@ final class AreaListener implements Listener {
         this.plugin.combat().edgeNotice(event.getPlayer(), event.getFrom());
     }
 
+    /** Tells players when they walk in or out. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void afterMove(PlayerMoveEvent event) {
+        if (event.hasChangedBlock()) {
+            this.announce(event.getPlayer(), event.getFrom(), event.getTo());
+        }
+    }
+
+    private void announce(Player player, Location from, Location to) {
+        Areas areas = this.plugin.areas();
+        if (!this.plugin.settings().areaMessages() || areas.none(from.getWorld().getName()) && areas.none(to.getWorld().getName())) {
+            return;
+        }
+        Area.Kind before = areas.kindAt(from);
+        Area.Kind now = areas.kindAt(to);
+        if (before != now) {
+            Component text = this.plugin.messages().get(player, now == Area.Kind.PVP ? "area.entered-pvp"
+                : now == Area.Kind.SAFE ? "area.entered-safe" : before == Area.Kind.PVP ? "area.left-pvp" : "area.left-safe");
+            if (text != null) {
+                player.sendActionBar(text);
+            }
+        }
+    }
+
     /** Pearls and chorus fruit can't get through either. Other teleports have their own setting. */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onTeleport(PlayerTeleportEvent event) {
@@ -63,12 +88,14 @@ final class AreaListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void afterTeleport(PlayerTeleportEvent event) {
         this.plugin.combat().moved(event.getPlayer(), event.getTo());
+        this.announce(event.getPlayer(), event.getFrom(), event.getTo());
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void afterPortal(PlayerPortalEvent event) {
         if (event.getTo() != null) {
             this.plugin.combat().moved(event.getPlayer(), event.getTo());
+            this.announce(event.getPlayer(), event.getFrom(), event.getTo());
         }
     }
 }

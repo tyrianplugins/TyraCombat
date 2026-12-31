@@ -13,6 +13,7 @@ public final class TyraCombat extends JavaPlugin {
     private Messages messages;
     private CombatManager combat;
     private Areas areas;
+    private Background background;
 
     @Override
     public void onEnable() {
@@ -21,12 +22,16 @@ public final class TyraCombat extends JavaPlugin {
             this.getServer().getPluginManager().disablePlugin(this);
             return;
         }
+        this.background = new Background(this.getLogger(), this.getDataFolder().toPath().resolve("combat-logs.txt"));
         this.combat = new CombatManager(this, () -> System.nanoTime() / 1_000_000);
 
         this.getServer().getPluginManager().registerEvents(new FightListener(this), this);
         this.getServer().getPluginManager().registerEvents(new RestrictionListener(this), this);
         this.getServer().getPluginManager().registerEvents(new LogoutListener(this), this);
         this.getServer().getPluginManager().registerEvents(new AreaListener(this), this);
+        LootListener loot = new LootListener(this);
+        this.getServer().getPluginManager().registerEvents(loot, this);
+        this.getServer().getScheduler().runTaskTimer(this, loot, 20, 20);
         Wand wand = new Wand(this);
         this.getServer().getPluginManager().registerEvents(wand, this);
         this.getServer().getScheduler().runTaskTimer(this, wand, 10, 10);
@@ -51,6 +56,7 @@ public final class TyraCombat extends JavaPlugin {
     public void onDisable() {
         if (this.combat != null) {
             this.combat.hideAll();
+            this.background.close();
         }
     }
 
@@ -81,6 +87,10 @@ public final class TyraCombat extends JavaPlugin {
 
     public Messages messages() {
         return this.messages;
+    }
+
+    Background background() {
+        return this.background;
     }
 
     Areas areas() {

@@ -116,6 +116,8 @@ final class CombatCommand implements TabExecutor {
                 this.listAreas(sender);
             } else if (action.equals("create") && args.length > 2) {
                 this.createArea(sender, label, args);
+            } else if (action.equals("redefine") && args.length > 2) {
+                this.redefineArea(sender, label, args[2]);
             } else if (action.equals("delete") && args.length > 2) {
                 Area area = this.plugin.areas().get(args[2]);
                 if (area != null) {
@@ -123,7 +125,7 @@ final class CombatCommand implements TabExecutor {
                 }
                 this.plugin.messages().send(sender, area == null ? "area.unknown" : "area.deleted", Placeholder.unparsed("name", args[2]));
             } else {
-                this.plugin.messages().send(sender, "area.usage", Placeholder.unparsed("command", label));
+                this.plugin.messages().send(sender, "area.help", Placeholder.unparsed("command", label));
             }
         } catch (IOException e) {
             this.plugin.getLogger().log(Level.SEVERE, "Couldn't save areas.yml", e);
@@ -139,7 +141,7 @@ final class CombatCommand implements TabExecutor {
         String name = args[2].toLowerCase(Locale.ROOT);
         List<String> options = Arrays.stream(args).skip(3).map(option -> option.toLowerCase(Locale.ROOT)).toList();
         if (!List.of("pvp", "safe", "exact").containsAll(options) || options.contains("pvp") && options.contains("safe")) {
-            this.plugin.messages().send(sender, "area.usage", Placeholder.unparsed("command", label));
+            this.plugin.messages().send(sender, "area.help", Placeholder.unparsed("command", label));
             return;
         }
         if (!NAME.matcher(name).matches()) {
@@ -160,6 +162,27 @@ final class CombatCommand implements TabExecutor {
         this.plugin.areas().add(area);
         this.wand.clear(player);
         this.plugin.messages().send(sender, kind == Area.Kind.PVP ? "area.created-pvp" : "area.created-safe", areaValues(area));
+    }
+
+    private void redefineArea(CommandSender sender, String label, String name) throws IOException {
+        if (!(sender instanceof Player player)) {
+            this.plugin.messages().send(sender, "command.players-only");
+            return;
+        }
+        Area old = this.plugin.areas().get(name);
+        if (old == null) {
+            this.plugin.messages().send(sender, "area.unknown", Placeholder.unparsed("name", name));
+            return;
+        }
+        Wand.Selection selection = this.wand.selection(player);
+        Area area = selection == null ? null : selection.area(old.name(), old.kind(), old.exact());
+        if (area == null) {
+            this.plugin.messages().send(sender, "area.nothing-selected", Placeholder.unparsed("command", label));
+            return;
+        }
+        this.plugin.areas().add(area);
+        this.wand.clear(player);
+        this.plugin.messages().send(sender, "area.redefined", areaValues(area));
     }
 
     private void listAreas(CommandSender sender) {
@@ -206,10 +229,10 @@ final class CombatCommand implements TabExecutor {
             case 2 -> switch (args[0].toLowerCase(Locale.ROOT)) {
                 case "tag" -> Bukkit.getOnlinePlayers().stream().map(Player::getName);
                 case "untag" -> this.plugin.combat().inCombat().stream().map(Player::getName);
-                case "area" -> Stream.of("create", "delete", "list");
+                case "area" -> Stream.of("create", "redefine", "delete", "list");
                 default -> Stream.empty();
             };
-            case 3 -> args[0].equalsIgnoreCase("area") && args[1].equalsIgnoreCase("delete")
+            case 3 -> args[0].equalsIgnoreCase("area") && (args[1].equalsIgnoreCase("delete") || args[1].equalsIgnoreCase("redefine"))
                 ? this.plugin.areas().all().stream().map(Area::name) : Stream.empty();
             case 4, 5 -> args[0].equalsIgnoreCase("area") && args[1].equalsIgnoreCase("create")
                 ? Stream.of("pvp", "safe", "exact") : Stream.empty();

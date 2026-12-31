@@ -4,6 +4,7 @@ import io.papermc.paper.math.BlockPosition;
 import io.papermc.paper.math.Position;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.bukkit.Location;
@@ -27,6 +28,12 @@ final class Wall {
     private World world;
     private Set<BlockPosition> shown = new HashSet<>();
     private int updates;
+    // Where the wall was last worked out for, to skip that while the player stands still
+    private int x;
+    private int y;
+    private int z;
+    private Areas areas;
+    private int version;
 
     void update(Player player, Areas areas, BlockData look, int distance) {
         Location place = player.getLocation();
@@ -34,12 +41,23 @@ final class Wall {
             // The old world's blocks are gone from the player's game anyway
             this.shown.clear();
             this.world = place.getWorld();
+            this.areas = null;
         }
-        Set<BlockPosition> wanted = areas.edgeNear(place, distance) ? positions(place, areas, distance) : Set.of();
+        boolean all = ++this.updates % RESEND_EVERY == 0;
+        if (!all && areas == this.areas && areas.version() == this.version
+            && place.getBlockX() == this.x && place.getBlockY() == this.y && place.getBlockZ() == this.z) {
+            return;
+        }
+        this.areas = areas;
+        this.version = areas.version();
+        this.x = place.getBlockX();
+        this.y = place.getBlockY();
+        this.z = place.getBlockZ();
+        List<Area> near = areas.near(place, distance);
+        Set<BlockPosition> wanted = near.isEmpty() ? Set.of() : positions(place, near, distance);
         if (wanted.isEmpty() && this.shown.isEmpty()) {
             return;
         }
-        boolean all = ++this.updates % RESEND_EVERY == 0;
         Map<BlockPosition, BlockData> changes = new HashMap<>();
         for (BlockPosition position : this.shown) {
             if (!wanted.contains(position)) {
@@ -66,6 +84,7 @@ final class Wall {
             }
         }
         this.shown.clear();
+        this.areas = null;
     }
 
     private void restore(BlockPosition position, Map<BlockPosition, BlockData> changes) {
@@ -76,14 +95,13 @@ final class Wall {
     }
 
     /** The first blocks on the forbidden side. Real walls and floors stay as they are. */
-    private static Set<BlockPosition> positions(Location place, Areas areas, int distance) {
+    private static Set<BlockPosition> positions(Location place, List<Area> areas, int distance) {
         World world = place.getWorld();
-        String name = world.getName();
-        boolean inPvp = areas.inside(place, Area.Kind.PVP);
-        boolean inSafe = areas.inside(place, Area.Kind.SAFE);
         int px = place.getBlockX();
         int py = place.getBlockY();
         int pz = place.getBlockZ();
+        boolean inPvp = Areas.inside(areas, px, py, pz, Area.Kind.PVP);
+        boolean inSafe = Areas.inside(areas, px, py, pz, Area.Kind.SAFE);
         int size = 2 * distance + 3;
         int height = BELOW + ABOVE + 3;
 
@@ -95,8 +113,8 @@ final class Wall {
                     int bx = px + x - distance - 1;
                     int by = py + y - BELOW - 1;
                     int bz = pz + z - distance - 1;
-                    allowed[x][y][z] = (!inPvp || areas.inside(name, bx, by, bz, Area.Kind.PVP))
-                        && (inSafe || !areas.inside(name, bx, by, bz, Area.Kind.SAFE));
+                    allowed[x][y][z] = (!inPvp || Areas.inside(areas, bx, by, bz, Area.Kind.PVP))
+                        && (inSafe || !Areas.inside(areas, bx, by, bz, Area.Kind.SAFE));
                 }
             }
         }

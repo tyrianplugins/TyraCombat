@@ -1,15 +1,13 @@
 package com.tyrianplugins.tyracombat;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.UUID;
+import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
@@ -52,7 +50,7 @@ final class LogoutListener implements Listener {
         }
 
         List<UUID> opponents = combat.opponents(player.getUniqueId());
-        String opponent = opponents.isEmpty() ? "?" : CombatManager.name(opponents.getFirst());
+        String opponent = combat.latestOpponent(player.getUniqueId());
         long seconds = combat.seconds(player.getUniqueId());
         Location place = player.getLocation();
 
@@ -79,11 +77,29 @@ final class LogoutListener implements Listener {
             + " (" + event.getReason() + (player.isDead() ? ", killed)" : ")");
         this.plugin.getLogger().info(summary);
         if (this.plugin.settings().logFile()) {
-            this.write(summary);
+            this.plugin.background().write("[" + LocalDateTime.now().format(TIME) + "] " + summary);
         }
+        this.discord(player, opponent, opponents.isEmpty(), seconds, place);
         for (String command : this.plugin.settings().consoleCommands()) {
             Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command.replace("%player%", player.getName()).replace("%opponent%", opponent));
         }
+    }
+
+    private void discord(Player player, String opponent, boolean alone, long seconds, Location place) {
+        String webhook = this.plugin.settings().discordWebhook();
+        Component text = webhook.isEmpty() ? null : this.plugin.messages().get(Bukkit.getConsoleSender(),
+            alone ? "logout.discord-no-opponent" : "logout.discord",
+            Placeholder.unparsed("player", plain(player.getName())), Placeholder.unparsed("opponent", plain(opponent)),
+            Placeholder.unparsed("seconds", String.valueOf(seconds)),
+            Placeholder.unparsed("place", place.getWorld().getName() + " " + place.getBlockX() + " " + place.getBlockY() + " " + place.getBlockZ()));
+        if (text != null) {
+            this.plugin.background().discord(webhook, PlainTextComponentSerializer.plainText().serialize(text));
+        }
+    }
+
+    /** Discord would turn the underscores in _Steve_ into italics. */
+    private static String plain(String name) {
+        return name.replace("_", "\\_");
     }
 
     /** A normal death, so drops, graves and statistics work as usual. A totem doesn't help. */
@@ -92,6 +108,7 @@ final class LogoutListener implements Listener {
             Player killer = Bukkit.getPlayer(id);
             if (killer != null) {
                 player.setKiller(killer);
+                this.plugin.combat().summary(killer, player);
                 break;
             }
         }
@@ -118,6 +135,9 @@ final class LogoutListener implements Listener {
     public void onDeath(PlayerDeathEvent event) {
         Player player = event.getEntity();
         if (!player.getUniqueId().equals(this.punishing)) {
+            if (player.getKiller() != null) {
+                this.plugin.combat().summary(player.getKiller(), player);
+            }
             this.plugin.combat().end(player, false);
             this.plugin.combat().opponentGone(player.getUniqueId());
         }
@@ -129,16 +149,6 @@ final class LogoutListener implements Listener {
         if (player.getPersistentDataContainer().has(this.loggedKey)) {
             player.getPersistentDataContainer().remove(this.loggedKey);
             this.plugin.messages().send(player, "logout.punished");
-        }
-    }
-
-    private void write(String line) {
-        Path file = this.plugin.getDataFolder().toPath().resolve("combat-logs.txt");
-        try {
-            Files.writeString(file, "[" + LocalDateTime.now().format(TIME) + "] " + line + System.lineSeparator(),
-                StandardOpenOption.CREATE, StandardOpenOption.APPEND);
-        } catch (IOException e) {
-            this.plugin.getLogger().warning("Couldn't write combat-logs.txt: " + e.getMessage());
         }
     }
 }

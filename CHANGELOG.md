@@ -1,3 +1,29 @@
+## 1.2.0
+
+**New**
+
+- **Loot protection:** for 10 seconds, only the killer can pick up the drops, hoppers can't either (`loot.only-killer-seconds`)
+- **Fight summary** after a kill: damage, hits and the hearts the winner had left
+- **Discord:** post combat logs to a channel (`logout.discord-webhook`)
+- **Cooldowns in combat** for ender pearls and golden apples, shown on the item (`restrictions.cooldowns`, off by default)
+- A text above the hotbar when you walk into or out of a PvP or safe area
+- `/combat area redefine <name>` moves an area to your new selection
+- Sounds when combat starts and ends
+
+**Faster**
+
+- The timer text is only made again when it changes, not four times a second
+- The wall isn't worked out again while the player stands still
+- Areas are looked up by world
+- The log file is written in the background, so the server never waits for the disk
+- No more file lookups for the names of offline opponents
+
+**Safer**
+
+- Every version is now tested with real players on a real Purpur 1.21.11 server before it is released
+
+New settings and messages are added to your existing files automatically.
+
 ## 1.1.0
 
 - **PvP areas:** `/combat wand`, select two corners, then `/combat area create <name>`. Players in combat can't leave it
